@@ -23,3 +23,78 @@ def pdf_to_images(pdf_path):
     except Exception as e:
         # fail loudly → easier debugging + better API handling
         raise Exception(f"Error converting PDF to images: {str(e)}")
+    
+
+import pytesseract  # OCR engine
+
+
+def image_to_text(image):
+    """
+    Converts an image into raw text using Tesseract OCR.
+
+    Args:
+        image (PIL.Image): input image
+
+    Returns:
+        str: extracted raw text
+
+    Raises:
+        Exception: if OCR fails or returns empty text
+    """
+    try:
+        # perform OCR
+        text = pytesseract.image_to_string(image)
+
+        # validate output
+        if text is None or text.strip() == "":
+            raise Exception("OCR returned empty text")
+
+        return text
+
+    except Exception as e:
+        raise Exception(f"Error during OCR processing: {str(e)}")
+
+def text_to_lines(text):
+    """
+    Splits raw OCR text into clean lines.
+
+    Args:
+        text (str): raw OCR text
+
+    Returns:
+        List[str]: list of non-empty lines
+    """
+    try:
+        # split by newline (OCR preserves line structure)
+        lines = text.split("\n")
+
+        # remove empty / whitespace-only lines
+        clean_lines = [line.strip() for line in lines if line.strip() != ""]
+
+        return clean_lines
+
+    except Exception as e:
+        raise Exception(f"Error converting text to lines: {str(e)}")
+        
+def process_pdf(pdf_path):
+    images = pdf_to_images(pdf_path)
+
+    all_text = []
+    failed_pages = []
+
+    for i, img in enumerate(images):
+        try:
+            text = image_to_text(img)
+            all_text.append(text)
+            #Instead of using accept, use exception. change tis later
+        except:
+            failed_pages.append(i+1)
+
+    raw_text = "\n".join(all_text)
+    lines = text_to_lines(raw_text)
+
+    return {
+        "raw_text": raw_text,
+        "lines": lines,
+        "failed_pages": failed_pages
+    }
