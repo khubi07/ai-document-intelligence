@@ -1,5 +1,6 @@
 from pdf2image import convert_from_path  # library to convert PDF → images
-
+import pytesseract  # OCR engine
+from app.extractor import  extract_fields
 
 def pdf_to_images(pdf_path):
     """
@@ -24,10 +25,6 @@ def pdf_to_images(pdf_path):
         # fail loudly → easier debugging + better API handling
         raise Exception(f"Error converting PDF to images: {str(e)}")
     
-
-import pytesseract  # OCR engine
-
-
 def image_to_text(image):
     """
     Converts an image into raw text using Tesseract OCR.
@@ -78,6 +75,7 @@ def text_to_lines(text):
         
 def process_pdf(pdf_path):
     images = pdf_to_images(pdf_path)
+    
 
     all_text = []
     failed_pages = []
@@ -92,9 +90,11 @@ def process_pdf(pdf_path):
 
     raw_text = "\n".join(all_text)
     lines = text_to_lines(raw_text)
+    fields = extract_fields(lines)
 
     return {
         "raw_text": raw_text,
         "lines": lines,
-        "failed_pages": failed_pages
+        "failed_pages": failed_pages,
+        "fields": fields
     }
